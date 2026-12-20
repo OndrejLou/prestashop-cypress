@@ -1,0 +1,37 @@
+{
+  "name": "prestashop-cypress",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automatizované UI testy demo e-shopu https://prestashop.tesena.com/ (Cypress + TypeScript).",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "check:tags": "node scripts/check-tags.mjs",
+    "cy:open": "cypress open",
+    "cy:smoke": "cypress run --env grepTags=@smoke",
+    "cy:nightly": "cypress run --env \"grepTags=@smoke @nightly\"",
+    "cy:quarantine": "cypress run --env \"grepTags=@flaky @known-bug\"",
+    "report:summary": "node scripts/report/build-summary.mjs",
+    "report:allure": "allure generate allure-results --clean -o allure-report"
+  },
+  "devDependencies": {
+    "@cypress/grep": "5.1.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "allure-commandline": "2.46.2",
+    "allure-cypress": "3.16.0",
+    "cypress": "15.21.2",
+    "cypress-multi-reporters": "^2.1.0",
+    "cypress-on-fix": "^1.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-cypress": "^7.3.0",
+    "globals": "^17.15.0",
+    "mocha-junit-reporter": "^2.2.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

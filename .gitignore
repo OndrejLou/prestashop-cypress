@@ -1,8 +1,7 @@
-# Přihlašovací údaje. Do gitu jde jen cypress.env.json.dist a .env.example.
+# Přihlašovací údaje. Do gitu jde jen cypress.env.json.dist.
 cypress.env.json
 .env
 .env.*
-!.env.example
 
 # Závislosti
 node_modules/
@@ -12,7 +11,9 @@ cypress/screenshots/
 cypress/videos/
 cypress/downloads/
 cypress-results/
-run-info.json
+allure-results/
+allure-report/
+report-out/
 
 # Editor a systém
 .idea/

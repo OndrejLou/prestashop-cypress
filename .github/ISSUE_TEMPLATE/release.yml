@@ -1,0 +1,32 @@
+name: Release
+description: Release ověření (část 5.7 návrhu)
+title: 'Release <verze>'
+labels: [release]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Verze shopu
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Prostředí
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Plánované datum
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Ruční část
+      options:
+        - label: Ruční průchod nákupu hosta je v pořádku
+        - label: Release owner prošel oblasti, které automat neověřil
+  - type: textarea
+    id: decision
+    attributes:
+      label: Rozhodnutí (Vydáno / Nevydáno s důvodem)

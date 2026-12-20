@@ -1,0 +1,106 @@
+# Běh na vyžádání, smoke po nasazení a release ověření (část 4.2 návrhu).
+name: manual
+run-name: ${{ inputs.purpose }} · ${{ inputs.environment }} · ${{ inputs.tags }} · ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: Tagy pro grepTags, třeba @smoke, @nightly nebo @PS-CART-01
+        default: '@smoke'
+        type: string
+      purpose:
+        description: Účel běhu
+        type: choice
+        options: [ad-hoc, deploy-smoke, release]
+        default: ad-hoc
+      environment:
+        description: Prostředí
+        type: choice
+        options: [production]
+        default: production
+      repeat:
+        description: Kolikrát zopakovat každý vybraný test (návrat z karantény)
+        default: '1'
+        type: string
+      shop_version:
+        description: Verze shopu, jen do reportu
+        default: ''
+        type: string
+
+concurrency:
+  group: manual-${{ github.run_id }}
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: shop-customer-production
+      queue: max
+    env:
+      TEST_SUITE: ${{ inputs.purpose }}
+      TEST_JOB: run
+      TEST_PURPOSE: ${{ inputs.purpose }}
+      TEST_ENVIRONMENT: ${{ inputs.environment }}
+      SHOP_VERSION: ${{ inputs.shop_version }}
+      CYPRESS_BASE_URL: ${{ vars.SHOP_BASE_URL_PRODUCTION || 'https://prestashop.tesena.com' }}
+      CYPRESS_SHOP_CUSTOMER_EMAIL: ${{ secrets.SHOP_CUSTOMER_EMAIL }}
+      CYPRESS_SHOP_CUSTOMER_PASSWORD: ${{ secrets.SHOP_CUSTOMER_PASSWORD }}
+      TAGS: ${{ inputs.tags }}
+      REPEAT: ${{ inputs.repeat }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Testy
+        run: npx cypress run --env "grepTags=$TAGS,burn=$REPEAT"
+      - name: upload failure
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-${{ inputs.purpose }}-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress/screenshots/
+            cypress/videos/
+          retention-days: ${{ inputs.purpose == 'release' && 90 || 14 }}
+          if-no-files-found: ignore
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ inputs.purpose }}-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress-results/
+            allure-results/
+          retention-days: ${{ inputs.purpose == 'release' && 90 || 14 }}
+          if-no-files-found: ignore
+
+  report:
+    needs: run
+    if: always()
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/report.yml
+    with:
+      suite: ${{ inputs.purpose }}
+      pages_dir: ${{ inputs.purpose }}
+      notify: ${{ inputs.purpose == 'release' && 'always' || (inputs.purpose == 'deploy-smoke' && 'on-failure' || 'never') }}
+      release_comment: ${{ inputs.purpose == 'release' }}
+      shop_version: ${{ inputs.shop_version }}
+      environment: ${{ inputs.environment }}
+      retention_days: ${{ inputs.purpose == 'release' && 90 || 14 }}
+      empty_reason: Tag nevybral žádný test, nebo testy neběžely.
+    secrets: inherit

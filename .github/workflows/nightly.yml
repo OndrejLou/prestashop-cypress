@@ -1,0 +1,91 @@
+# Noční regrese (část 4.2 návrhu): 14 speců @smoke a @nightly ve 3 paralelních jobech.
+name: nightly
+run-name: nightly · production · @smoke @nightly · ${{ github.sha }}
+
+on:
+  schedule:
+    - cron: '17 2 * * 1-5'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: cart
+            spec: cypress/e2e/Cart/**/*.cy.ts
+          - job: guest-other
+            spec: cypress/e2e/Product/**/*.cy.ts,cypress/e2e/Search/**/*.cy.ts,cypress/e2e/Catalog/**/*.cy.ts,cypress/e2e/Language/**/*.cy.ts
+          - job: customer
+            spec: cypress/e2e/Customer/**/*.cy.ts
+    concurrency:
+      group: ${{ matrix.job == 'customer' && 'shop-customer-production' || format('nightly-{0}-{1}', matrix.job, github.run_id) }}
+      queue: max
+    env:
+      TEST_SUITE: nightly
+      TEST_JOB: ${{ matrix.job }}
+      TEST_PURPOSE: nightly
+      TEST_ENVIRONMENT: production
+      CYPRESS_BASE_URL: ${{ vars.SHOP_BASE_URL_PRODUCTION || 'https://prestashop.tesena.com' }}
+      # Secrets zákazníka dostane jen job customer.
+      CYPRESS_SHOP_CUSTOMER_EMAIL: ${{ matrix.job == 'customer' && secrets.SHOP_CUSTOMER_EMAIL || '' }}
+      CYPRESS_SHOP_CUSTOMER_PASSWORD: ${{ matrix.job == 'customer' && secrets.SHOP_CUSTOMER_PASSWORD || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Testy
+        run: npm run cy:nightly -- --spec "${{ matrix.spec }}"
+      - name: upload failure
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-nightly-${{ matrix.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress/screenshots/
+            cypress/videos/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-nightly-${{ matrix.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress-results/
+            allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  report:
+    needs: tests
+    if: always()
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/report.yml
+    with:
+      suite: nightly
+      pages_dir: nightly
+      notify: on-failure
+      create_issues: true
+    secrets: inherit

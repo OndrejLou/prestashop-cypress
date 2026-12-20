@@ -1,0 +1,48 @@
+name: Chyba shopu
+description: Bug report pro vývojáře (část 5.4 návrhu)
+title: 'shop-bug: '
+labels: [shop-bug]
+body:
+  - type: input
+    id: test-id
+    attributes:
+      label: ID testu
+      description: Například PS-CART-02, nebo „bez testu“.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Oblast
+      options: [košík, cena a měna, varianta, hledání, jazyk, přihlášení, mimo automat]
+    validations:
+      required: true
+  - type: dropdown
+    id: found-by
+    attributes:
+      label: Kdo chybu našel
+      options: [automat, člověk]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Kroky
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Očekávaný výsledek (z catalog.ts nebo labels.ts)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Skutečný výsledek
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot (bez přihlašovacích údajů) a odkaz na běh

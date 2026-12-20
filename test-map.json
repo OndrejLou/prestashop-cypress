@@ -1,0 +1,137 @@
+[
+  {
+    "id": "PS-PRODUCT-01",
+    "behaviour": "Na detailu je cena s DPH v CZK a text slevy.",
+    "file": "Product/PriceWithVatCzk.cy.ts",
+    "tag": "@smoke",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-01",
+    "behaviour": "Tričko jde vložit do košíku.",
+    "file": "Cart/AddToCart.cy.ts",
+    "tag": "@smoke",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-02",
+    "behaviour": "Částka v košíku je stejná jako na detailu.",
+    "file": "Cart/AmountMatchesDetail.cy.ts",
+    "tag": "@smoke",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-SEARCH-01",
+    "behaviour": "V angličtině hledání názvu najde tričko.",
+    "file": "Search/FindKnownProduct.cy.ts",
+    "tag": "@smoke",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-LANG-01",
+    "behaviour": "Přepnutí na angličtinu změní dohodnutý text.",
+    "file": "Language/SwitchToEnglish.cy.ts",
+    "tag": "@smoke",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-PRODUCT-02",
+    "behaviour": "Euro a dolar změní částku i symbol na detailu.",
+    "file": "Product/CurrencyOnDetail.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-03",
+    "behaviour": "Euro a dolar sedí i v košíku.",
+    "file": "Cart/CurrencyInCart.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-04",
+    "behaviour": "V košíku je vybraná velikost a barva.",
+    "file": "Cart/SelectedVariant.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-05",
+    "behaviour": "Po změně množství je v košíku očekávaná částka.",
+    "file": "Cart/ChangeQuantity.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CART-06",
+    "behaviour": "Zboží jde z košíku odebrat.",
+    "file": "Cart/RemoveFromCart.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-CATALOG-01",
+    "behaviour": "V Clothes je tričko.",
+    "file": "Catalog/ClothesContainsShirt.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-SEARCH-02",
+    "behaviour": "V angličtině neznámé slovo ukáže prázdný výsledek.",
+    "file": "Search/UnknownTerm.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-LANG-02",
+    "behaviour": "Po změně jazyka zboží v košíku zůstane.",
+    "file": "Language/CartSurvivesLanguage.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-LOGIN-01",
+    "behaviour": "Uložený zákazník se přihlásí a odhlásí.",
+    "file": "Customer/SignIn.cy.ts",
+    "tag": "@nightly",
+    "author": "OndrejLou",
+    "originalTag": "",
+    "issue": ""
+  },
+  {
+    "id": "PS-SEARCH-03",
+    "behaviour": "V češtině hledání názvu najde tričko.",
+    "file": "Search/FindKnownProductCs.cy.ts",
+    "tag": "@known-bug",
+    "author": "OndrejLou",
+    "originalTag": "@smoke",
+    "issue": ""
+  }
+]
