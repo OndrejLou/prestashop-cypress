@@ -1,0 +1,20 @@
+# Přihlašovací údaje. Do gitu jde jen cypress.env.json.dist a .env.example.
+cypress.env.json
+.env
+.env.*
+!.env.example
+
+# Závislosti
+node_modules/
+
+# Výstupy běhu
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
+cypress-results/
+run-info.json
+
+# Editor a systém
+.idea/
+.vscode/
+.DS_Store
