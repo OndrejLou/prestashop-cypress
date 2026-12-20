@@ -1,0 +1,141 @@
+# Sdílený job report (část 5.2 návrhu). Volají ho pr.yml, nightly.yml, quarantine.yml a manual.yml.
+# Testy nespouští: stáhne výsledky, vyrobí souhrn a Allure report s historií a publikuje ho na GitHub Pages.
+name: report
+
+on:
+  workflow_call:
+    inputs:
+      suite: { type: string, required: true }
+      pages_dir: { type: string, required: true }
+      notify: { type: string, default: never } # never | on-failure | always
+      create_issues: { type: boolean, default: false }
+      release_comment: { type: boolean, default: false }
+      shop_version: { type: string, default: '' }
+      environment: { type: string, default: production }
+      retention_days: { type: number, default: 14 }
+      empty_reason: { type: string, default: '' }
+    secrets:
+      TEAMS_WEBHOOK_URL:
+        required: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: gh-pages
+      queue: max
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    env:
+      TEST_SUITE: ${{ inputs.suite }}
+      PAGES_DIR: ${{ inputs.pages_dir }}
+      PUBLISHED: ${{ github.ref == 'refs/heads/main' }}
+      SHOP_VERSION: ${{ inputs.shop_version }}
+      TEST_ENVIRONMENT: ${{ inputs.environment }}
+      EMPTY_REASON: ${{ inputs.empty_reason }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalace (bez binárky Cypressu)
+        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      - id: download
+        uses: actions/download-artifact@v4
+        with:
+          pattern: results-${{ inputs.suite }}-*-${{ github.run_id }}-*
+          path: downloaded
+
+      - id: summary
+        name: Souhrn běhu
+        run: |
+          npm run -s report:summary > /dev/null
+          cat report-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - id: history
+        name: Historie z gh-pages
+        run: |
+          if git fetch --depth=1 origin gh-pages 2>/dev/null; then
+            mkdir -p allure-results/history
+            git archive FETCH_HEAD "${PAGES_DIR}/history" 2>/dev/null | tar -x -C /tmp 2>/dev/null || true
+            if [ -d "/tmp/${PAGES_DIR}/history" ]; then cp -r "/tmp/${PAGES_DIR}/history/." allure-results/history/; fi
+          else
+            echo "Větev gh-pages zatím neexistuje, report vznikne bez historie."
+          fi
+
+      - id: allure
+        name: Allure report
+        run: npx allure generate allure-results --clean -o allure-report
+
+      - id: publish
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./allure-report
+          destination_dir: ${{ inputs.pages_dir }}
+          keep_files: false
+
+      - id: publish-index
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./report-out/pages
+          keep_files: true
+
+      - id: upload-report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ inputs.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            report-out/
+            allure-report/
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: ignore
+
+      - id: create-issues
+        if: inputs.create_issues && steps.summary.outputs.failed != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { default: run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/report/nightly-issues.mjs`);
+            await run({ github, context, core });
+
+      - id: release-comment
+        if: inputs.release_comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const version = process.env.SHOP_VERSION;
+            if (!version) { core.warning('shop_version je prázdná, komentář do issue release se nenapíše.'); return; }
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'release', per_page: 100 });
+            const issue = issues.find((i) => i.title === `Release ${version}`);
+            if (!issue) { core.warning(`Chybí issue „Release ${version}“.`); return; }
+            await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: fs.readFileSync('report-out/summary.md', 'utf8') });
+
+      - id: teams-message
+        if: always()
+        name: Zpráva pro Teams
+        run: |
+          node scripts/report/teams-message.mjs
+          if [ -z "$TEAMS_WEBHOOK_URL" ]; then
+            echo "Notifikace do Teams nejsou nastavené (chybí secret TEAMS_WEBHOOK_URL)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - id: notify-teams
+        if: env.TEAMS_WEBHOOK_URL != '' && (inputs.notify == 'always' || (inputs.notify == 'on-failure' && steps.summary.outputs.failed != '0'))
+        run: |
+          curl -sf -X POST -H 'Content-Type: application/json' -d @report-out/teams.json "$TEAMS_WEBHOOK_URL"

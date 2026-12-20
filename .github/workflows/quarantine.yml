@@ -1,0 +1,88 @@
+# Karanténa a známé chyby (část 4.2 a 4.4 návrhu). Nic neblokuje a nezakládá issue.
+name: quarantine
+run-name: quarantine · production · @flaky @known-bug · ${{ github.sha }}
+
+on:
+  schedule:
+    - cron: '47 2 * * 1-5'
+  workflow_dispatch:
+
+concurrency:
+  group: quarantine
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: shop-customer-production
+      queue: max
+    env:
+      TEST_SUITE: quarantine
+      TEST_JOB: quarantine
+      TEST_PURPOSE: quarantine
+      TEST_ENVIRONMENT: production
+      CYPRESS_BASE_URL: ${{ vars.SHOP_BASE_URL_PRODUCTION || 'https://prestashop.tesena.com' }}
+      CYPRESS_SHOP_CUSTOMER_EMAIL: ${{ secrets.SHOP_CUSTOMER_EMAIL }}
+      CYPRESS_SHOP_CUSTOMER_PASSWORD: ${{ secrets.SHOP_CUSTOMER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        name: Je v karanténě nějaký test?
+        run: |
+          count=$(node -e "const m=require('./test-map.json');console.log(m.filter(r=>['@flaky','@known-bug'].includes(r.tag)).length)")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" = "0" ]; then echo "Karanténa je prázdná." >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.check.outputs.count != '0'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.check.outputs.count != '0'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.check.outputs.count != '0'
+        run: npm ci
+      - name: Testy
+        if: steps.check.outputs.count != '0'
+        run: npm run cy:quarantine
+      - name: upload failure
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-quarantine-quarantine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress/screenshots/
+            cypress/videos/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-quarantine-quarantine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress-results/
+            allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  report:
+    needs: quarantine
+    if: always()
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/report.yml
+    with:
+      suite: quarantine
+      pages_dir: quarantine
+      empty_reason: Karanténa je prázdná, nebo testy neběžely.
+    secrets: inherit

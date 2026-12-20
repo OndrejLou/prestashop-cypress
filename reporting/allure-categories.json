@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Stránka se nenačetla",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*(page load|cy\\.visit\\(\\) failed).*"
+  },
+  {
+    "name": "Prvek nebo text se neobjevil včas",
+    "matchedStatuses": ["failed"],
+    "messageRegex": ".*Timed out retrying.*"
+  },
+  {
+    "name": "Assert nesedí, možná chyba shopu nebo dat",
+    "matchedStatuses": ["failed"]
+  },
+  {
+    "name": "Ostatní pády",
+    "matchedStatuses": ["broken"]
+  }
+]

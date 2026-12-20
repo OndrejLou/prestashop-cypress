@@ -1,0 +1,92 @@
+# PR kontroly (část 4.2 návrhu): statické kontroly, potom smoke. Blokují merge do main.
+name: pr
+run-name: pr · production · @smoke · ${{ github.sha }}
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:tags
+
+  smoke:
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEST_SUITE: pr
+      TEST_JOB: smoke
+      TEST_PURPOSE: pr
+      TEST_ENVIRONMENT: production
+      CYPRESS_BASE_URL: ${{ vars.SHOP_BASE_URL_PRODUCTION || 'https://prestashop.tesena.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - name: Testy
+        run: npm run cy:smoke
+      - name: upload failure
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-pr-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress/screenshots/
+            cypress/videos/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-pr-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cypress-results/
+            allure-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  report:
+    needs: smoke
+    if: always() && needs.smoke.result != 'skipped'
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/report.yml
+    with:
+      suite: pr
+      pages_dir: pr
+      retention_days: 7
+    secrets: inherit

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <title>prestashop-cypress, reporty testů</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 3rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+      }
+      li {
+        margin: 0.4rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Reporty automatizovaných testů</h1>
+    <p>
+      Allure Report s historií posledních 20 běhů každé sady. Data nahrává pipeline po každém běhu na větvi
+      <code>main</code>. Reporty nemají přílohy (screenshoty a videa).
+    </p>
+    <ul>
+      <li><a href="nightly/">Noční regrese</a> (hlavní dashboard, metriky M1 a M2)</li>
+      <li><a href="quarantine/">Karanténa a známé chyby</a></li>
+      <li><a href="pr/">PR kontroly po merge do main</a></li>
+      <li><a href="release/">Release ověření</a></li>
+      <li><a href="deploy-smoke/">Smoke po nasazení</a></li>
+      <li><a href="ad-hoc/">Běhy na vyžádání</a></li>
+    </ul>
+    <p>Repozitář: <a href="https://github.com/OndrejLou/prestashop-cypress">OndrejLou/prestashop-cypress</a></p>
+  </body>
+</html>

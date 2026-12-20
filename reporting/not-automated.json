@@ -1,0 +1,12 @@
+{
+  "manual": [
+    "Dokončení objednávky až k platbě",
+    "Registrace a obnova hesla",
+    "Kupóny",
+    "Seznam přání, komentáře, kontakt a newsletter",
+    "Admin",
+    "Správnost překladů"
+  ],
+  "later": ["API, dokud není klíč k /api/"],
+  "scope": "Jedno prostředí, jen prohlížeč Electron na desktopu, bez mobilu a Safari."
+}
