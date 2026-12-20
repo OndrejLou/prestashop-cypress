@@ -1,0 +1,6 @@
+"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
+"","3035","na detailu je cena po slevě a text slevy","PS-PRODUCT-01 Cena s DPH v CZK","2026-12-20","passed","2026-12-20","","","",""
+"","5350","cena řádku v košíku je stejná jako cena na detailu","PS-CART-02 Částka v košíku sedí s detailem","2026-12-20","passed","2026-12-20","","","",""
+"","6636","tričko skladem jde vložit do košíku a v košíku je právě jeden řádek","PS-CART-01 Vložení do košíku","2026-12-20","passed","2026-12-20","","","",""
+"","3963","výsledek hledání názvu obsahuje tričko","PS-SEARCH-01 Hledání v angličtině najde tričko","2026-12-20","passed","2026-12-20","","","",""
+"","4689","po přepnutí se text v hlavičce změní z češtiny na angličtinu","PS-LANG-01 Přepnutí na angličtinu","2026-12-20","passed","2026-12-20","","","",""
